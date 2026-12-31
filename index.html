@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Books — Expenses</title>
+<style>body{font-family:system-ui;margin:0;background:#0f172a;color:#e2e8f0}main{max-width:760px;margin:auto;padding:20px}input,button,select{padding:12px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;width:100%;box-sizing:border-box;margin:6px 0}button{background:#2563eb;border:0;font-weight:700}.card{background:#111827;padding:16px;border-radius:16px;margin:14px 0}.row{display:flex;justify-content:space-between;gap:10px}.big{font-size:28px;font-weight:800}.muted{color:#94a3b8}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.grid{grid-template-columns:1fr}}</style></head>
+<body><main><h1>📚 Books</h1><div id="lock" class="card"><p>Enter PIN</p><input id="pin" type="password" inputmode="numeric" placeholder="PIN"><button onclick="unlock()">Unlock</button><p id="err" class="muted"></p></div>
+<div id="app" style="display:none">
+<div class="grid"><div class="card"><div class="muted">Money received</div><div class="big" id="income">KES 0</div></div><div class="card"><div class="muted">Spent</div><div class="big" id="spent">KES 0</div></div><div class="card"><div class="muted">Balance</div><div class="big" id="balance">KES 0</div></div><div class="card"><div class="muted">Spent today</div><div class="big" id="today">KES 0</div></div></div>
+<div class="card"><h3>Add entry</h3><select id="type"><option value="expense">Expense — money spent</option><option value="income">Income — money from company</option></select><input id="amount" type="number" min="0" step="0.01" placeholder="Amount (KES)"><input id="note" placeholder="Note e.g. transport, lunch, company payment"><input id="date" type="date"><button onclick="add()">Save entry</button></div>
+<div class="card"><h3>History</h3><div id="list"></div><button onclick="exportCSV()">Export CSV</button><button onclick="lock()">Lock</button></div>
+<p class="muted">Entries are saved in this browser on this device.</p></div></main>
+<script>
+const PIN='280280';let data=JSON.parse(localStorage.getItem('booksEntries')||'[]');
+const fmt=n=>'KES '+Number(n).toLocaleString('en-KE',{maximumFractionDigits:2});
+function unlock(){if(pin.value===PIN){sessionStorage.books='1';show()}else err.textContent='Wrong PIN'}
+function lock(){sessionStorage.removeItem('books');location.reload()}
+function show(){lockEl.style.display='none';app.style.display='block';date.value=new Date().toISOString().slice(0,10);render()}
+const lockEl=document.getElementById('lock');
+function add(){const a=parseFloat(amount.value);if(!a||a<=0)return alert('Enter amount');data.unshift({id:Date.now(),type:type.value,amount:a,note:note.value||type.value,date:date.value||new Date().toISOString().slice(0,10)});localStorage.setItem('booksEntries',JSON.stringify(data));amount.value='';note.value='';render()}
+function del(id){data=data.filter(x=>x.id!==id);localStorage.setItem('booksEntries',JSON.stringify(data));render()}
+function render(){const inc=data.filter(x=>x.type==='income').reduce((s,x)=>s+x.amount,0),exp=data.filter(x=>x.type==='expense').reduce((s,x)=>s+x.amount,0),t=new Date().toISOString().slice(0,10);income.textContent=fmt(inc);spent.textContent=fmt(exp);balance.textContent=fmt(inc-exp);today.textContent=fmt(data.filter(x=>x.type==='expense'&&x.date===t).reduce((s,x)=>s+x.amount,0));list.innerHTML=data.length?data.map(x=>`<div class="row"><span>${x.date} — ${x.note}</span><span>${x.type==='income'?'+':'-'} ${fmt(x.amount)} <a href="#" onclick="del(${x.id});return false">✕</a></span></div>`).join(''):'<p class="muted">No entries yet</p>'}
+function exportCSV(){const csv='date,type,amount,note\n'+data.map(x=>[x.date,x.type,x.amount,'"'+String(x.note).replaceAll('"','""')+'"'].join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='books.csv';a.click()}
+if(sessionStorage.books)show();
+</script></body></html>
